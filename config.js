@@ -5,10 +5,10 @@ window.WALK_CONFIG = {
 
   // Your Apps Script web app address (Deploy → Manage deployments → Web app URL, ends in /exec).
   // Leave empty to run without shared walks (GPX import from the phone still works).
-  appsScriptUrl: '',
+  appsScriptUrl: 'https://script.google.com/macros/s/AKfycbwmkr0vA90rCQXbZzFcRh99QLw39MqyZpWjI_L8OX3xRM-ejhuLfrsmZznAmHSoRgoe/exec',
 
   // The group code that the Apps Script `setup` function printed. Required for shared walks.
-  groupCode: '',
+  groupCode: 'edde828d4d92',
 
   // Free Ordnance Survey map (OS OpenData: shows public footpaths, free with no usage charges).
   // Get a key at https://osdatahub.os.uk: sign up on the free OpenData plan, create a project, add "OS Maps API".
