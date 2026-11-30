@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2F6B47">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Walk Route">
+<title>Walk Route</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+
+  <header class="topnav" aria-label="Main">
+    <div class="brand"><img src="icons/logo.svg" alt="Walk Route" height="36"></div>
+    <nav class="topnav-links">
+      <button class="tablink" data-tab="setup" type="button">Set up</button>
+      <button class="tablink" data-tab="walk" type="button">Walk</button>
+      <button class="tablink" data-tab="guide" type="button">Guide</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ================= SET UP ================= -->
+    <section id="tab-setup" class="tab" data-tabpanel="setup">
+      <div class="page">
+        <h1>My walks</h1>
+        <p class="lede">Set up at home on WiFi. Walk with no signal.</p>
+        <div class="actions">
+          <label class="btn primary" for="gpxFile">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+            Import GPX file
+          </label>
+          <input id="gpxFile" type="file" class="visually-hidden">
+          <div class="actions-row" id="moreImports">
+            <button class="btn" id="btnLink" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
+              From a web link
+            </button>
+            <button class="btn" id="btnDraft" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+              From written directions
+            </button>
+            <button class="btn" id="btnDraw" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+              Draw on the map
+            </button>
+          </div>
+        </div>
+        <div class="msg" id="setupMsg" role="status" aria-live="polite"></div>
+
+        <h2 class="label">On this phone</h2>
+        <div class="list" id="walkList"></div>
+
+        <div id="sharedBlock" hidden>
+          <h2 class="label">Walk library <button class="linkbtn" id="btnRefreshShared" type="button">Refresh</button></h2>
+          <input type="search" id="libSearch" class="search" placeholder="Search shared walks" aria-label="Search shared walks">
+          <div class="chips" id="libFilters" role="group" aria-label="Filter walks"></div>
+          <div class="list" id="sharedList"></div>
+          <p class="small" id="sharedWhen"></p>
+        </div>
+        <p class="small" id="storageLine"></p>
+      </div>
+    </section>
+
+    <!-- ================= WALK ================= -->
+    <section id="tab-walk" class="tab" data-tabpanel="walk" hidden>
+      <div id="walkEmpty" class="page empty">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="bigicon"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/></svg>
+        <h1>No walk started</h1>
+        <p class="lede">Pick a walk in Set up and press Start walk.</p>
+        <button class="btn primary" data-go="setup" type="button">Go to Set up</button>
+      </div>
+
+      <div id="walkLive" hidden>
+        <div id="walkMap" class="walkmap" aria-label="Map"></div>
+
+        <div id="banner" class="banner checking">
+          <span class="banner-icon" id="bannerIcon"></span>
+          <div class="banner-words">
+            <div class="banner-title" id="bannerTitle">Finding you…</div>
+            <div class="banner-sub" id="bannerSub">Waiting for GPS</div>
+          </div>
+          <span class="arrow" id="bannerArrow" hidden aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l6 14-6-3-6 3z" class="fillme"/></svg></span>
+        </div>
+        <div class="visually-hidden" id="announce" aria-live="assertive"></div>
+
+        <div class="mapbtns">
+          <button class="mapbtn" id="zoomIn" aria-label="Zoom in" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button class="mapbtn" id="zoomOut" aria-label="Zoom out" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <button class="mapbtn me" id="recentre" aria-label="Follow me" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+        </div>
+        <div class="mapbtns left">
+          <button class="mapbtn" id="showAll" aria-label="Show whole route" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+          <button class="mapbtn" id="btnSound" aria-label="Voice and sounds on" aria-pressed="true" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" id="soundIcon"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+          <button class="mapbtn" id="btnDim" aria-label="Dark map to save battery" aria-pressed="false" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+        </div>
+
+        <div class="sheet" id="walkSheet" data-size="half">
+          <button class="grab" id="sheetGrab" type="button" aria-label="Show more or less"><span></span></button>
+          <div class="step">
+            <div class="step-icon" id="stepIcon"></div>
+            <div class="step-words">
+              <div class="step-when" id="stepWhen">Next</div>
+              <div class="step-text" id="stepText">Follow the green line</div>
+            </div>
+          </div>
+          <div class="offactions" id="offActions" hidden>
+            <button class="btn dark" id="btnWayBack" type="button">Show me the way back</button>
+            <button class="btn" id="btnReverse" type="button" hidden>Walk the route this way round instead</button>
+            <button class="btn" id="btnMute" type="button">I'm taking a detour · mute 10 min</button>
+          </div>
+          <div class="sheet-more">
+            <div class="progress"><div class="bar"><div id="progBar"></div></div>
+              <div class="progtext"><span><b id="walked">0 mi</b> walked</span><span><b id="toGo">–</b> to go<span id="eta"></span></span></div>
+            </div>
+            <div class="toolrow">
+              <button class="tool" id="btnWhere" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg><span>Where am I?</span></button>
+              <button class="tool" id="btnTurns" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h9M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Turns ahead</span></button>
+              <button class="tool" id="btnReport" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Report</span></button>
+              <button class="tool" id="btnShareLive" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Share</span></button>
+              <button class="tool" id="btnEnd" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>End walk</span></button>
+            </div>
+          </div>
+          <div class="sheet-full">
+            <div class="profile" id="wProfile"></div>
+            <h2 class="label">Coming up</h2>
+            <ol class="turnlist" id="turnList"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= GUIDE ================= -->
+    <section id="tab-guide" class="tab" data-tabpanel="guide" hidden>
+      <div class="page prose">
+        <img src="icons/logo.svg" alt="Walk Route" class="guidelogo">
+        <h1>Guide</h1>
+
+        <div class="card settings">
+          <b>Settings</b>
+          <label class="toggle"><span>Spoken directions</span><input type="checkbox" id="setSpeech" checked><span class="sw" aria-hidden="true"></span></label>
+          <label class="toggle"><span>Sounds</span><input type="checkbox" id="setSound" checked><span class="sw" aria-hidden="true"></span></label>
+          <label class="toggle"><span>Vibrate</span><input type="checkbox" id="setVibrate" checked><span class="sw" aria-hidden="true"></span></label>
+          <label class="toggle"><span>Tick after each turn taken correctly</span><input type="checkbox" id="setConfirm" checked><span class="sw" aria-hidden="true"></span></label>
+          <label class="toggle"><span>Notifications (and Android watch buzz)</span><input type="checkbox" id="setNotify"><span class="sw" aria-hidden="true"></span></label>
+          <label class="field"><span>Your name (for the group and reports)</span><input type="text" id="setName" maxlength="40" autocomplete="given-name"></label>
+          <div class="row"><span>Your walking pace</span><b id="paceLine">4.5 km/h</b></div>
+          <button class="btn" id="btnTestAlerts" type="button">Test the alerts</button>
+        </div>
+
+        <h2>Before you go (on WiFi)</h2>
+        <ol>
+          <li>Find the walk online and download its <b>GPX file</b>, or copy the link to it.</li>
+          <li>In <b>Set up</b>, press <b>Import GPX file</b> (or <b>From a web link</b>).</li>
+          <li>Open the walk and press <b>Save map for offline</b>. Wait for 100%.</li>
+          <li>Choose how far off the path counts as a wrong turn. 30 m suits most walks.</li>
+        </ol>
+        <h2>On the walk</h2>
+        <ul>
+          <li>Press <b>Start walk</b>. A quick check makes sure the map, GPS and alerts are ready.</li>
+          <li>Before each turn you hear a rising tone and the direction, for example "In 50 metres, turn left".</li>
+          <li>A falling tone and <b>orange</b> means you have left the route, or are walking it the wrong way round. The phone says which way to go back.</li>
+          <li><b>Where am I?</b> gives your grid reference for Mountain Rescue.</li>
+          <li>Drag the panel up to see the turns ahead, or down to see more map.</li>
+        </ul>
+        <h2>Good to know</h2>
+        <ul id="platformNotes">
+          <li>Keep the app open with the screen on. If the phone locks, checking pauses until you unlock it. The moon button darkens the map to save battery.</li>
+          <li>Grey "weak GPS" means the phone isn't sure where you are, so it won't warn you until it is.</li>
+        </ul>
+        <h2>Practise at home</h2>
+        <p>Pretend to walk the first walk on this phone, including a wrong turn, to hear how the warnings sound.</p>
+        <button class="btn" id="btnPractice" type="button">Practise a walk</button>
+        <p class="build">Build <span id="buildMarker"></span></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Walk details layer -->
+  <section id="details" class="layer" hidden aria-label="Walk details">
+    <div class="page">
+      <button class="back" id="detailsBack" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>My walks</button>
+      <h1 id="dName">Walk</h1>
+      <p class="lede" id="dSource"></p>
+      <div id="dMap" class="previewmap" aria-label="Route preview"></div>
+      <div class="stats">
+        <div><span>Distance</span><b id="dDist">–</b></div>
+        <div><span>Est. time</span><b id="dTime">–</b></div>
+        <div><span>Climb</span><b id="dClimb">–</b></div>
+      </div>
+
+      <div class="card" id="dProfileCard"><b>Height</b><div class="profile" id="dProfile"></div></div>
+      <div class="card warncard" id="dReportsCard" hidden><b>Reported problems</b><ul class="reports" id="dReports"></ul></div>
+
+      <div class="card">
+        <div class="row"><b>Offline map</b><span id="dOffPct" class="pct"></span></div>
+        <div class="bar"><div id="dOffBar"></div></div>
+        <p class="small" id="dOffText"></p>
+        <button class="btn" id="btnOffline" type="button">Save map for offline</button>
+      </div>
+
+      <div class="card">
+        <b>Warn me when I'm off the route by</b>
+        <div class="seg" role="radiogroup" aria-label="Warning distance" id="dThreshold">
+          <button role="radio" data-m="20" type="button">20 m</button>
+          <button role="radio" data-m="30" type="button">30 m</button>
+          <button role="radio" data-m="50" type="button">50 m</button>
+        </div>
+        <label class="toggle"><span>Walk it the other way round</span><input type="checkbox" id="dReverse"><span class="sw" aria-hidden="true"></span></label>
+      </div>
+
+      <div class="card" id="dStepsCard">
+        <b id="dStepsTitle">Turns and instructions</b>
+        <ol class="steps" id="dSteps"></ol>
+      </div>
+
+      <div class="rowbtns">
+        <button class="btn" id="btnShare" type="button">Share with the group</button>
+        <button class="btn danger" id="btnDelete" type="button">Delete from phone</button>
+      </div>
+      <div class="startbar"><button class="btn primary big" id="btnStart" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><path d="M7 4l13 8-13 8z"/></svg>Start walk</button></div>
+    </div>
+  </section>
+
+  <!-- Route editor (drafted or hand-drawn routes) -->
+  <section id="editor" class="layer" hidden aria-label="Check the route">
+    <div class="page">
+      <button class="back" id="editorBack" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Cancel</button>
+      <h1 id="eTitle">Check the route</h1>
+      <p class="lede" id="eHelp">Tap the map to add points in walking order. Drag a point to move it. The route follows paths between them.</p>
+      <label class="field"><span>Name</span><input type="text" id="eName" maxlength="120"></label>
+      <div id="eMap" class="editmap" aria-label="Route map"></div>
+      <div class="row small"><span id="eStats">0 points</span><span id="eBusy"></span></div>
+      <div class="rowbtns three">
+        <button class="btn" id="eUndo" type="button">Undo</button>
+        <button class="btn" id="eLoop" type="button">Close the loop</button>
+        <button class="btn" id="eClear" type="button">Clear</button>
+      </div>
+      <div class="card warncard" id="eMissingCard" hidden><b>Places we couldn't find</b><p class="small">Tap one, then tap the map where it is.</p><div class="chips" id="eMissing"></div></div>
+      <div class="card" id="eStepsCard" hidden><b>The written directions</b><ol class="steps" id="eSteps"></ol></div>
+      <div class="startbar"><button class="btn primary big" id="eSave" type="button">Save walk</button></div>
+    </div>
+  </section>
+
+  <!-- Walk summary -->
+  <section id="summary" class="layer" hidden aria-label="Walk summary">
+    <div class="page">
+      <h1 id="sTitle">Walk complete</h1>
+      <p class="lede" id="sWhen"></p>
+      <div id="sMap" class="previewmap" aria-label="Where you walked"></div>
+      <div class="stats" id="sStats"></div>
+      <div class="card" id="sRateCard">
+        <b>How was it?</b>
+        <div class="stars" id="sStars" role="radiogroup" aria-label="Rating"></div>
+        <div class="chips" id="sTags" role="group" aria-label="Tags"></div>
+        <p class="small" id="sRateMsg"></p>
+      </div>
+      <div class="rowbtns">
+        <button class="btn" id="sShare" type="button">Share summary</button>
+        <button class="btn" id="sGpx" type="button">Save my track (GPX)</button>
+      </div>
+      <button class="btn primary big" id="sDone" type="button">Done</button>
+    </div>
+  </section>
+
+  <!-- Bottom sheets -->
+  <div class="scrim" id="scrim" hidden></div>
+
+  <section class="bsheet" id="linkSheet" hidden aria-label="Import from a web link">
+    <div class="grabbar" aria-hidden="true"></div>
+    <h2>Import from a web link</h2>
+    <label for="linkUrl" class="small">Paste the link to the GPX file, or to the walk's web page</label>
+    <input id="linkUrl" type="url" inputmode="url" placeholder="https://…" autocomplete="off">
+    <div class="msg" id="linkMsg" role="status"></div>
+    <button class="btn primary" id="btnLinkGo" type="button">Import</button>
+  </section>
+
+  <section class="bsheet" id="draftSheet" hidden aria-label="From written directions">
+    <div class="grabbar" aria-hidden="true"></div>
+    <h2>From written directions</h2>
+    <p class="small">Paste the walk's directions. Walk Route finds the places they mention and draws a route along paths for you to check.</p>
+    <label class="field"><span>Where does it start? (place, car park or postcode)</span><input type="text" id="draftStart" placeholder="e.g. Coombe Hill car park, Wendover"></label>
+    <label class="field"><span>Directions</span><textarea id="draftText" rows="8" placeholder="Paste the directions here"></textarea></label>
+    <div class="msg" id="draftMsg" role="status"></div>
+    <button class="btn primary" id="btnDraftGo" type="button">Draft the route</button>
+  </section>
+
+  <section class="bsheet" id="reportSheet" hidden aria-label="Report a problem">
+    <div class="grabbar" aria-hidden="true"></div>
+    <h2>Report a problem here</h2>
+    <p class="small">Pinned where you are now, so others walking this route get a heads-up.</p>
+    <div class="chips big" id="reportTypes" role="radiogroup" aria-label="Problem"></div>
+    <label class="field"><span>Note (optional)</span><input type="text" id="reportNote" maxlength="200" placeholder="e.g. use the gate 20 m to the left"></label>
+    <div class="msg" id="reportMsg" role="status"></div>
+    <button class="btn primary" id="btnReportGo" type="button">Report</button>
+  </section>
+
+  <section class="bsheet" id="shareSheet" hidden aria-label="Share my walk">
+    <div class="grabbar" aria-hidden="true"></div>
+    <h2>Share my walk</h2>
+    <label class="field"><span>Your name</span><input type="text" id="shareName" maxlength="40" autocomplete="given-name"></label>
+    <button class="btn primary" id="btnLiveLink" type="button">Send a live link to someone at home</button>
+    <p class="small">They see the route, where you are and when you'll finish, updated whenever you have signal. The link stops updating when you end the walk.</p>
+    <label class="toggle"><span>Show the group on my map</span><input type="checkbox" id="shareGroup"><span class="sw" aria-hidden="true"></span></label>
+    <p class="small">Everyone walking this route today with this on sees each other, and gets told if the group gets split up.</p>
+    <div class="msg" id="shareMsg" role="status"></div>
+  </section>
+
+  <section class="bsheet" id="pickSheet" hidden aria-label="Choose a route">
+    <div class="grabbar" aria-hidden="true"></div>
+    <h2>This file has more than one route</h2>
+    <p class="small">Choose the one you're walking. Short cuts and alternatives are often included.</p>
+    <div class="list" id="pickList"></div>
+    <button class="btn" id="btnPickAll" type="button">Add them all as separate walks</button>
+  </section>
+
+  <section class="bsheet" id="checkSheet" hidden aria-label="Ready to walk?">
+    <div class="grabbar" aria-hidden="true"></div>
+    <h2>Ready to walk?</h2>
+    <ul class="checks" id="checkList"></ul>
+    <button class="btn primary" id="btnCheckGo" type="button">Start walk</button>
+    <button class="btn subtle" id="btnCheckCancel" type="button">Not yet</button>
+  </section>
+
+  <section class="bsheet" id="confirmSheet" hidden aria-label="Confirm">
+    <div class="grabbar" aria-hidden="true"></div>
+    <h2 id="confirmTitle">Are you sure?</h2>
+    <p class="small" id="confirmText"></p>
+    <button class="btn danger big" id="btnConfirmYes" type="button">Yes</button>
+    <button class="btn subtle" id="btnConfirmNo" type="button">Cancel</button>
+  </section>
+
+  <section class="bsheet" id="whereSheet" hidden aria-label="Where am I">
+    <div class="grabbar" aria-hidden="true"></div>
+    <h2>Where am I?</h2>
+    <div class="gridref" id="whereGrid">–</div>
+    <p class="small" id="whereMore"></p>
+    <div class="rowbtns">
+      <button class="btn" id="btnWhereCopy" type="button">Copy</button>
+      <a class="btn" id="btnWhereText" href="#">Text it</a>
+    </div>
+    <div class="emergency">
+      <b>In an emergency</b>
+      <p>Call <b>999</b> (or 112). Ask for <b>Police</b>, then <b>Mountain Rescue</b>, and read out the grid reference above. A call can connect on any network even with no signal bars.</p>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" hidden role="status"><span id="toastText"></span><button class="linkbtn" id="toastBtn" type="button"></button></div>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tabbtn" data-tab="setup" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>
+      <span>Set up</span>
+    </button>
+    <button class="tabbtn" data-tab="walk" type="button">
+      <span class="dot" id="walkDot" hidden></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/></svg>
+      <span>Walk</span>
+    </button>
+    <button class="tabbtn" data-tab="guide" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>
+      <span>Guide</span>
+    </button>
+  </nav>
+</div>
+
+<script src="config.js"></script>
+<script src="vendor/leaflet.js"></script>
+<script src="geo.js"></script>
+<script src="native.js"></script>
+<script src="tiles.js"></script>
+<script src="alerts.js"></script>
+<script src="compass.js"></script>
+<script src="app.js"></script>
+<script src="more.js"></script>
+</body>
+</html>
