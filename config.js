@@ -12,7 +12,7 @@ window.WALK_CONFIG = {
 
   // Free Ordnance Survey map (OS OpenData: shows public footpaths, free with no usage charges).
   // Get a key at https://osdatahub.os.uk: sign up on the free OpenData plan, create a project, add "OS Maps API".
-  osKey: '',
+  osKey: 'p3a57GzYDaqcyNeKFtW94Q8nqcQRYuDp',
 
   // How much map to save around the route. Zoom 16 is the closest free OpenData zoom; the app stretches it beyond that.
   offline: { bufferMetres: 500, minZoom: 12, maxZoom: 16 },
